@@ -1,6 +1,13 @@
 module MessagePack
   VERSION = {{ read_file("#{__DIR__}/../shard.yml").lines.find(&.starts_with?("version:")).gsub(/^version:\s*/, "").strip }}
 
+  # :nodoc:
+  #
+  # Caps the capacity reserved for a claimed number of entries.
+  def self.initial_capacity(size) : Int32
+    Math.min(size, 1024_u32).to_i32
+  end
+
   # Represents MessagePack Type
   alias Type = Nil | Bool | Float64 | String | Bytes | Array(Type) | Hash(Type, Type) | Int8 | UInt8 | Int16 | UInt16 | Int32 | UInt32 | Int64 | UInt64
 

@@ -1,3 +1,9 @@
+## [1.3.7] - 2026-12-26
+
+### Fixed
+
+- bound allocations by received data
+
 ## [1.3.6] - 2026-12-26
 
 ### Fixed
