@@ -110,27 +110,31 @@ module MessagePack
           %var{id} = nil
         {% end %}
 
-        {% for id in 0...vars_count %}
-          {% value = properties[id] %}
-          {% unless value %}
-            on_unknown_msgpack_attribute(pull, {{id}})
-          {% else %}
-            %found{id} = true
-            %var{id} =
-              {% if value[:nilable] || value[:has_default] %} pull.read_nil_or { {% end %}
+        pull.nest(token) do
+          {% for id in 0...vars_count %}
+            {% value = properties[id] %}
+            {% unless value %}
+              on_unknown_msgpack_attribute(pull, {{id}}) if {{id}} < size
+            {% else %}
+              %found{id} = true
+              %var{id} =
+                {% if value[:nilable] || value[:has_default] %} pull.read_nil_or { {% end %}
 
-              {% if value[:converter] %}
-                {{value[:converter]}}.from_msgpack(pull)
-              {% else %}
-                ::Union({{value[:type]}}).new(pull)
-              {% end %}
+                {% if value[:converter] %}
+                  {{value[:converter]}}.from_msgpack(pull)
+                {% else %}
+                  ::Union({{value[:type]}}).new(pull)
+                {% end %}
 
-              {% if value[:nilable] || value[:has_default] %} } {% end %}
+                {% if value[:nilable] || value[:has_default] %} } {% end %}
+            {% end %}
           {% end %}
-        {% end %}
 
-        (size - {{vars_count}}).times do |i|
-          on_unknown_msgpack_attribute(pull, i.to_i32 + {{vars_count}})
+          if size > {{vars_count}}
+            (size - {{vars_count}}).times do |i|
+              on_unknown_msgpack_attribute(pull, i.to_i32 + {{vars_count}})
+            end
+          end
         end
 
         {% for id, value in properties %}

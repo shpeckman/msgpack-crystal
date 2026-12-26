@@ -10,26 +10,40 @@ module MessagePack
     end
 
     def copy_objects(n)
-      n.times { copy_object }
-      self
+      copy_objects(n, 0)
     end
 
     def copy_object
-      cb = @io_src.read_byte
-      raise EofError.new(0) unless cb
-      @io_dst.write_byte(cb)
-      copy_token(cb)
+      copy_object(0)
+    end
+
+    protected def copy_objects(n, depth : Int32)
+      n.times { copy_object(depth) }
       self
     end
 
-    protected def copy_token(current_byte : UInt8)
+    # Copies the entries of a container that sits at *depth*.
+    protected def copy_nested(n, depth : Int32)
+      raise UnpackError.new("Nesting is deeper than #{MAX_NESTING}", 0) if depth >= MAX_NESTING
+      copy_objects(n, depth + 1)
+    end
+
+    protected def copy_object(depth : Int32)
+      cb = @io_src.read_byte
+      raise EofError.new(0) unless cb
+      @io_dst.write_byte(cb)
+      copy_token(cb, depth)
+      self
+    end
+
+    protected def copy_token(current_byte : UInt8, depth : Int32)
       case current_byte
       when 0xA0..0xBF
         copy(current_byte - 0xA0)
       when 0x80..0x8F
-        copy_objects((current_byte - 0x80) * 2)
+        copy_nested((current_byte - 0x80) * 2, depth)
       when 0x90..0x9F
-        copy_objects(current_byte - 0x90)
+        copy_nested(current_byte - 0x90, depth)
       when 0xC4, 0xD9
         size = read(UInt8)
         write_bytes(size)
@@ -45,15 +59,15 @@ module MessagePack
       when 0xC7
         size = read(UInt8)
         write_bytes(size)
-        copy(size + 1)
+        copy(size.to_i64 + 1)
       when 0xC8
         size = read(UInt16)
         write_bytes(size)
-        copy(size + 1)
+        copy(size.to_i64 + 1)
       when 0xC9
         size = read(UInt32)
         write_bytes(size)
-        copy(size + 1)
+        copy(size.to_i64 + 1)
       when 0xCC, 0xD0
         copy_static_1
       when 0xCD, 0xD1
@@ -64,23 +78,23 @@ module MessagePack
         copy_static_8
       when 0xD4..0xD8
         size = 1 << (current_byte - 0xD4) # 1, 2, 4, 8, 16
-        copy(size + 1)
+        copy(size.to_i64 + 1)
       when 0xDC
         size = read UInt16
         write_bytes(size)
-        copy_objects(size)
+        copy_nested(size, depth)
       when 0xDD
         size = read UInt32
         write_bytes(size)
-        copy_objects(size)
+        copy_nested(size, depth)
       when 0xDE
         size = read UInt16
         write_bytes(size)
-        copy_objects(size * 2)
+        copy_nested(size.to_i64 * 2, depth)
       when 0xDF
         size = read UInt32
         write_bytes(size)
-        copy_objects(size * 2)
+        copy_nested(size.to_i64 * 2, depth)
         # else
         # just one byte copy
         # one bytes: 0xC0, 0xC2, 0xC3, 0xE0..0xFF, 0x00..0x7F
@@ -93,7 +107,7 @@ module MessagePack
     end
 
     protected def copy(size)
-      IO.copy(@io_src, @io_dst, size)
+      raise IO::EOFError.new if IO.copy(@io_src, @io_dst, size) != size
     end
 
     protected def read(type : T.class) forall T

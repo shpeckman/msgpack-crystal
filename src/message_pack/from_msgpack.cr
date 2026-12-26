@@ -63,7 +63,11 @@ def Hash.new(pull : MessagePack::Unpacker, block : (Hash(K, V), K -> V)? = nil)
   hash = new(block, initial_capacity: MessagePack.initial_capacity(pull.read_hash_size))
   pull.consume_hash do
     k = K.new(pull)
-    pull.read_nil_or { hash[k] = V.new(pull) }
+    {% if V.nilable? || V == MessagePack::Any %}
+      hash[k] = V.new(pull)
+    {% else %}
+      pull.read_nil_or { hash[k] = V.new(pull) }
+    {% end %}
   end
   hash
 end
@@ -72,7 +76,11 @@ def Hash.new(pull : MessagePack::Unpacker, default_value : V)
   hash = new(default_value: default_value, initial_capacity: MessagePack.initial_capacity(pull.read_hash_size))
   pull.consume_hash do
     k = K.new(pull)
-    pull.read_nil_or { hash[k] = V.new(pull) }
+    {% if V.nilable? || V == MessagePack::Any %}
+      hash[k] = V.new(pull)
+    {% else %}
+      pull.read_nil_or { hash[k] = V.new(pull) }
+    {% end %}
   end
   hash
 end
@@ -107,7 +115,8 @@ def Union.new(pull : MessagePack::Unpacker)
         return pull.read_string if token.is_a?(MessagePack::Token::StringT)
       {% elsif type == Int8 || type == Int16 || type == Int32 || type == Int64 ||
                  type == UInt8 || type == UInt16 || type == UInt32 || type == UInt64 %}
-        return {{type}}.new(pull) if token.is_a?(MessagePack::Token::IntT)
+        # Only a type that holds the value, as a later one may.
+        return {{type}}.new(pull) if token.is_a?(MessagePack::Token::IntT) && {{type}}::MIN <= token.value <= {{type}}::MAX
       {% elsif type == Float32 || type == Float64 %}
         return {{type}}.new(pull) if token.is_a?(MessagePack::Token::FloatT)
         {% unless T.any? { |t| t < Int } %}
@@ -116,6 +125,11 @@ def Union.new(pull : MessagePack::Unpacker)
       {% else %}
         {% non_primitives << type %}
       {% end %}
+    {% end %}
+
+    # No integer type holds the value: raises the `OverflowError` of the first one.
+    {% if int = T.find { |t| t < Int } %}
+      return {{int}}.new(pull) if token.is_a?(MessagePack::Token::IntT)
     {% end %}
 
     # If after traversing all the types we are left with just one
@@ -128,8 +142,8 @@ def Union.new(pull : MessagePack::Unpacker)
         unpacker = MessagePack::NodeUnpacker.new(node)
         begin
           return {{type}}.new(unpacker)
-        rescue e : MessagePack::TypeCastError
-          # ignore
+        rescue MessagePack::UnpackError | OverflowError | ArgumentError | Time::Format::Error
+          # The value may match a later type.
         end
       {% end %}
     {% end %}
@@ -148,15 +162,16 @@ def Tuple.new(pull : MessagePack::Unpacker)
     end
     pull.finish_token!
 
-    value = Tuple.new(
-      {% for i in 0...@type.size %}
-        (self[{{i}}].new(pull)),
-      {% end %}
-    )
+    pull.nest(token) do
+      value = Tuple.new(
+        {% for i in 0...@type.size %}
+          (self[{{i}}].new(pull)),
+        {% end %}
+      )
 
-    (size - {{ @type.size }}).times { pull.skip_value }
-
-    value
+      (size - {{ @type.size }}).times { pull.skip_value }
+      value
+    end
   {% end %}
 end
 
