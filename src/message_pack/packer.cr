@@ -1,5 +1,5 @@
 struct MessagePack::Packer
-  def self.new(io : IO = IO::Memory.new)
+  def self.new(io : IO = IO::Memory.new, &)
     packer = new(io)
     yield packer
     packer
@@ -211,7 +211,7 @@ struct MessagePack::Packer
     write_slice(bytes.to_slice)
   end
 
-  def write_ext(type_id : Int8)
+  def write_ext(type_id : Int8, &)
     io = IO::Memory.new
     yield(io)
     write_ext(type_id, io.to_slice)

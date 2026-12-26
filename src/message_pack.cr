@@ -8,6 +8,9 @@ module MessagePack
     Math.min(size, 1024_u32).to_i32
   end
 
+  # Deepest nesting of arrays and maps that can be read or copied.
+  MAX_NESTING = 512
+
   # Represents MessagePack Type
   alias Type = Nil | Bool | Float64 | String | Bytes | Array(Type) | Hash(Type, Type) | Int8 | UInt8 | Int16 | UInt16 | Int32 | UInt32 | Int64 | UInt64
 

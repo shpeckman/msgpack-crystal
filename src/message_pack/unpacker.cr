@@ -45,7 +45,7 @@ abstract class MessagePack::Unpacker
   private def read_array_body
     read_type(Token::ArrayT) do |token|
       array = Array(Type).new(MessagePack.initial_capacity(token.size))
-      token.size.times { array << read_value }
+      nest(token) { token.size.times { array << read_value } }
       array
     end
   end
@@ -53,7 +53,7 @@ abstract class MessagePack::Unpacker
   private def read_hash_body
     read_type(Token::HashT) do |token|
       hash = Hash(Type, Type).new(initial_capacity: MessagePack.initial_capacity(token.size))
-      token.size.times { hash[read_value] = read_value }
+      nest(token) { token.size.times { hash[read_value] = read_value } }
       hash
     end
   end
@@ -130,27 +130,44 @@ abstract class MessagePack::Unpacker
 
   # =============== Consuming array and hash ==================
 
-  def consume_array
+  def consume_array(&)
     read_type(Token::ArrayT) do |token|
-      token.size.times { yield }
+      nest(token) { token.size.times { yield } }
     end
   end
 
-  def consume_hash
+  def consume_hash(&)
     read_type(Token::HashT) do |token|
-      token.size.times { yield }
+      nest(token) { token.size.times { yield } }
     end
   end
 
-  def consume_table
+  def consume_table(&)
     read_type(Token::HashT) do |token|
-      token.size.times { yield(read_string) }
+      nest(token) { token.size.times { yield(read_string) } }
     end
   end
 
   # ========================== Helper methods ======================
 
-  def read_nil_or
+  @depth = 0
+
+  # Yields one container level deeper, raises `UnpackError` past `MAX_NESTING`.
+  #
+  # :nodoc:
+  def nest(token : Token::T, &)
+    if @depth >= MAX_NESTING
+      raise UnpackError.new("Nesting is deeper than #{MAX_NESTING}", token.byte_number)
+    end
+    @depth += 1
+    begin
+      yield
+    ensure
+      @depth -= 1
+    end
+  end
+
+  def read_nil_or(&)
     if current_token.is_a?(Token::NullT)
       finish_token!
       nil
@@ -162,15 +179,15 @@ abstract class MessagePack::Unpacker
   def skip_value
     case token = read_token
     when Token::ArrayT
-      token.size.times { skip_value }
+      nest(token) { token.size.times { skip_value } }
     when Token::HashT
-      token.size.times { skip_value; skip_value }
+      nest(token) { token.size.times { skip_value; skip_value } }
     else
       # nothing more to do
     end
   end
 
-  def read_ext(type_id : Int8)
+  def read_ext(type_id : Int8, &)
     case token = current_token
     when MessagePack::Token::ExtT
       if token.type_id == type_id
@@ -199,9 +216,9 @@ abstract class MessagePack::Unpacker
 
     case token
     when Token::ArrayT
-      token.size.times { _read_node(node) }
+      nest(token) { token.size.times { _read_node(node) } }
     when Token::HashT
-      token.size.times { _read_node(node); _read_node(node) }
+      nest(token) { token.size.times { _read_node(node); _read_node(node) } }
     else
       # nothing more to do
     end

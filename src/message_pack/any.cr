@@ -101,7 +101,7 @@ module MessagePack
       end
     end
 
-    def each
+    def each(&)
       if arr = @raw.as? Array(Type)
         arr.each do |a|
           yield Any.new(a)

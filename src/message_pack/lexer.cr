@@ -15,8 +15,10 @@ class MessagePack::Lexer
   @[AlwaysInline]
   def current_token : Token::T
     if @token_finished
-      @token_finished = false
+      # Cleared last: after an error the previous token must not come back.
       @token = next_token
+      @token_finished = false
+      @token
     else
       @token
     end
@@ -115,7 +117,7 @@ class MessagePack::Lexer
 
   private def next_byte : UInt8
     byte = @io.read_byte
-    @byte_number += 1
+    advance(1)
     raise EofError.new(@byte_number) unless byte
     byte
   end
@@ -140,7 +142,7 @@ class MessagePack::Lexer
     type_id = read(Int8)
     size = checked_size(size)
     bytes = read_bounded(size)
-    @byte_number += size
+    advance(size)
     Token::ExtT.new(@current_byte_number, type_id, size, bytes)
   end
 
@@ -155,19 +157,25 @@ class MessagePack::Lexer
       else
         String.new(read_bounded(size))
       end
-    @byte_number += size
+    advance(size)
     Token::StringT.new(@current_byte_number, string_value)
   end
 
   private def consume_binary(size)
     size = checked_size(size)
     bytes = io_read_fully(size)
-    @byte_number += size
+    advance(size)
     Token::BytesT.new(@current_byte_number, bytes)
   end
 
+  # Stops at `Int32::MAX`: the position only serves error messages.
+  @[AlwaysInline]
+  private def advance(size) : Nil
+    @byte_number = Math.min(@byte_number.to_i64 + size, Int32::MAX.to_i64).to_i32
+  end
+
   private def read(type : T.class) forall T
-    @byte_number += sizeof(T)
+    advance(sizeof(T))
     @io.read_bytes(T, IO::ByteFormat::BigEndian)
   end
 
@@ -205,6 +213,7 @@ class MessagePack::Lexer
   class ZeroCopy < MessagePack::Lexer
     protected def io_read_fully(size) : Bytes
       io = @io.as IO::Memory
+      raise IO::EOFError.new if size > io.size - io.pos
       bytes = io.to_slice[io.pos, size]
       io.pos += size
       bytes

@@ -252,7 +252,7 @@ module MessagePack
           end
         end
 
-        unless discriminator_value
+        if discriminator_value.nil?
           raise ::MessagePack::UnpackError.new("Missing Msgpack discriminator field '{{field.id}}'", 0)
         end
 

@@ -1,3 +1,9 @@
+## [1.3.8] - 2026-12-26
+
+### Fixed
+
+- harden decoding of malformed and edge-case input
+
 ## [1.3.7] - 2026-12-26
 
 ### Fixed
