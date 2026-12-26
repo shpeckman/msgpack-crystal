@@ -1,4 +1,8 @@
 class MessagePack::Lexer
+  # Longer strings, binaries and exts are read into a buffer that grows with
+  # the received data, because the claimed length can't be trusted.
+  private MAX_PREALLOCATED_BYTES = 64 * 1024
+
   @token : Token::T
 
   def initialize(@io : IO)
@@ -134,25 +138,29 @@ class MessagePack::Lexer
 
   private def consume_ext(size)
     type_id = read(Int8)
-    size = size.to_u32
-    bytes = Bytes.new(size)
-    @io.read_fully(bytes.to_slice)
+    size = checked_size(size)
+    bytes = read_bounded(size)
     @byte_number += size
     Token::ExtT.new(@current_byte_number, type_id, size, bytes)
   end
 
   private def consume_string(size)
-    size = size.to_u32
-    string_value = String.new(size) do |buffer|
-      @io.read_fully(Slice.new(buffer, size))
-      {size, 0}
-    end
+    size = checked_size(size)
+    string_value =
+      if size <= MAX_PREALLOCATED_BYTES
+        String.new(size) do |buffer|
+          @io.read_fully(Slice.new(buffer, size))
+          {size, 0}
+        end
+      else
+        String.new(read_bounded(size))
+      end
     @byte_number += size
     Token::StringT.new(@current_byte_number, string_value)
   end
 
   private def consume_binary(size)
-    size = size.to_u32
+    size = checked_size(size)
     bytes = io_read_fully(size)
     @byte_number += size
     Token::BytesT.new(@current_byte_number, bytes)
@@ -164,8 +172,26 @@ class MessagePack::Lexer
   end
 
   protected def io_read_fully(size) : Bytes
-    bytes = Bytes.new(size)
+    read_bounded(size)
+  end
+
+  private def checked_size(size) : UInt32
+    if size > Int32::MAX
+      raise UnpackError.new("Length #{size} is too large", @current_byte_number)
+    end
+    size.to_u32
+  end
+
+  private def read_bounded(size : UInt32) : Bytes
+    bytes = Bytes.new(Math.min(size, MAX_PREALLOCATED_BYTES.to_u32))
     @io.read_fully(bytes)
+    while bytes.size < size
+      filled = bytes.size
+      grown = Bytes.new(Math.min(filled.to_i64 * 2, size.to_i64))
+      bytes.copy_to(grown)
+      @io.read_fully(grown[filled..])
+      bytes = grown
+    end
     bytes
   end
 

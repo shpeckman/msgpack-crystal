@@ -48,7 +48,7 @@ def Slice.new(pull : MessagePack::Unpacker)
 end
 
 def Array.new(pull : MessagePack::Unpacker)
-  arr = new(pull.read_array_size)
+  arr = new(MessagePack.initial_capacity(pull.read_array_size))
   pull.consume_array { arr << T.new(pull) }
   arr
 end
@@ -60,7 +60,7 @@ def Set.new(pull : MessagePack::Unpacker)
 end
 
 def Hash.new(pull : MessagePack::Unpacker, block : (Hash(K, V), K -> V)? = nil)
-  hash = new(block, initial_capacity: pull.read_hash_size)
+  hash = new(block, initial_capacity: MessagePack.initial_capacity(pull.read_hash_size))
   pull.consume_hash do
     k = K.new(pull)
     pull.read_nil_or { hash[k] = V.new(pull) }
@@ -69,7 +69,7 @@ def Hash.new(pull : MessagePack::Unpacker, block : (Hash(K, V), K -> V)? = nil)
 end
 
 def Hash.new(pull : MessagePack::Unpacker, default_value : V)
-  hash = new(default_value: default_value, initial_capacity: pull.read_hash_size)
+  hash = new(default_value: default_value, initial_capacity: MessagePack.initial_capacity(pull.read_hash_size))
   pull.consume_hash do
     k = K.new(pull)
     pull.read_nil_or { hash[k] = V.new(pull) }

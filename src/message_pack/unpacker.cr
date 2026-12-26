@@ -44,13 +44,15 @@ abstract class MessagePack::Unpacker
 
   private def read_array_body
     read_type(Token::ArrayT) do |token|
-      Array(Type).new(token.size) { read_value }
+      array = Array(Type).new(MessagePack.initial_capacity(token.size))
+      token.size.times { array << read_value }
+      array
     end
   end
 
   private def read_hash_body
     read_type(Token::HashT) do |token|
-      hash = Hash(Type, Type).new(initial_capacity: token.size)
+      hash = Hash(Type, Type).new(initial_capacity: MessagePack.initial_capacity(token.size))
       token.size.times { hash[read_value] = read_value }
       hash
     end
