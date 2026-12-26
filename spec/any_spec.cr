@@ -172,6 +172,33 @@ describe MessagePack::Any do
     obj[0].should eq(1)
   end
 
+  it "compares to other Any values" do
+    values = [nil, true, 1, 1.5, "a", Bytes[1, 2], [1, [2]], {"a" => {1 => nil}}]
+    values.each_with_index do |left, i|
+      values.each_with_index do |right, j|
+        (as_any(left) == as_any(right)).should eq(i == j)
+      end
+    end
+  end
+
+  it "compares with Any on the right" do
+    (nil == as_any(nil)).should be_true
+    (1 == as_any(1)).should be_true
+    ("a" == as_any("a")).should be_true
+    (Bytes[1, 2] == as_any(Bytes[1, 2])).should be_true
+    ([1, 2] == as_any([1, 2])).should be_true
+    ({"a" => 1} == as_any({"a" => 1})).should be_true
+    (1 == as_any(2)).should be_false
+    ([1, 2] == as_any([1, 3])).should be_false
+    ({"a" => 1} == as_any({"a" => 2})).should be_false
+  end
+
+  it "hashes equal values equally" do
+    as_any([1, "a"]).hash.should eq(as_any([1, "a"]).hash)
+    [as_any({"a" => 1}), as_any({"a" => 1}), as_any(2)].uniq.size.should eq(2)
+    {as_any("a") => 1}[as_any("a")].should eq(1)
+  end
+
   it "can compare with ===" do
     (1 === as_any(1)).should be_truthy
   end
