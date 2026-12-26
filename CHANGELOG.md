@@ -1,3 +1,9 @@
+## [1.3.6] - 2026-12-26
+
+### Fixed
+
+- compare and hash Any by raw value
+
 ## 1.3.0 (2022-10-24)
 * Added MessagePack::Copy api to fast copy objects from IO to IO
 
