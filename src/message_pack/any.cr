@@ -147,7 +147,19 @@ module MessagePack
       self[key]
     end
 
-    delegate to_s, inspect, :==, to: @raw
+    # Returns `true` if both raw values are equal.
+    def ==(other : MessagePack::Any)
+      raw == other.raw
+    end
+
+    # Returns `true` if the raw value is equal to *other*.
+    def ==(other)
+      raw == other
+    end
+
+    def_hash raw
+
+    delegate to_s, inspect, to: @raw
     forward_missing_to @raw
   end
 end
@@ -155,6 +167,36 @@ end
 class Object
   def ===(other : MessagePack::Any)
     self === other.raw
+  end
+end
+
+struct Value
+  def ==(other : MessagePack::Any)
+    self == other.raw
+  end
+end
+
+class Reference
+  def ==(other : MessagePack::Any)
+    self == other.raw
+  end
+end
+
+struct Slice
+  def ==(other : MessagePack::Any)
+    self == other.raw
+  end
+end
+
+class Array
+  def ==(other : MessagePack::Any)
+    self == other.raw
+  end
+end
+
+class Hash
+  def ==(other : MessagePack::Any)
+    self == other.raw
   end
 end
 
