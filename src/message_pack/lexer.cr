@@ -147,7 +147,7 @@ class MessagePack::Lexer
   private def consume_string(size)
     size = checked_size(size)
     string_value =
-      if size <= MAX_PREALLOCATED_BYTES
+      if preallocate?(size)
         String.new(size) do |buffer|
           @io.read_fully(Slice.new(buffer, size))
           {size, 0}
@@ -182,8 +182,15 @@ class MessagePack::Lexer
     size.to_u32
   end
 
+  # An in-memory source shows whether the claimed bytes exist.
+  private def preallocate?(size : UInt32) : Bool
+    return true if size <= MAX_PREALLOCATED_BYTES
+    io = @io
+    io.is_a?(IO::Memory) && io.size.to_i64 - io.pos >= size
+  end
+
   private def read_bounded(size : UInt32) : Bytes
-    bytes = Bytes.new(Math.min(size, MAX_PREALLOCATED_BYTES.to_u32))
+    bytes = Bytes.new(preallocate?(size) ? size : MAX_PREALLOCATED_BYTES.to_u32)
     @io.read_fully(bytes)
     while bytes.size < size
       filled = bytes.size

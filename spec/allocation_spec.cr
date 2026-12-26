@@ -8,13 +8,29 @@ end
 
 private LIMIT = 4_000_000
 
+# Hides the remaining size, like a socket.
+private class StreamIO < IO
+  def initialize(bytes : Bytes)
+    @io = IO::Memory.new(bytes)
+  end
+
+  def read(slice : Bytes)
+    @io.read(slice[0, Math.min(slice.size, 1000)])
+  end
+
+  def write(slice : Bytes) : Nil
+    raise IO::Error.new("read only")
+  end
+end
+
 describe "claimed lengths" do
   {65_535, 65_536, 65_537, 131_072, 300_001}.each do |size|
     it "reads #{size} bytes of string, binary and ext" do
       string = String.build { |io| size.times { |i| io << ('a' + i % 26) } }
       String.from_msgpack(string.to_msgpack).should eq(string)
-      String.from_msgpack(IO::Memory.new(string.to_msgpack)).should eq(string)
+      String.from_msgpack(StreamIO.new(string.to_msgpack)).should eq(string)
       Bytes.from_msgpack(string.to_slice.to_msgpack).should eq(string.to_slice)
+      Bytes.from_msgpack(StreamIO.new(string.to_slice.to_msgpack)).should eq(string.to_slice)
 
       io = IO::Memory.new
       io.write_byte(0xc9_u8)
@@ -45,6 +61,7 @@ describe "claimed lengths" do
       data = Bytes.new(bytes.to_unsafe, bytes.size)
       allocated do
         expect_raises(IO::EOFError) { MessagePack::Lexer.new(IO::Memory.new(data)).read_token }
+        expect_raises(IO::EOFError) { MessagePack::Lexer.new(StreamIO.new(data)).read_token }
       end.should be < LIMIT
     end
 
