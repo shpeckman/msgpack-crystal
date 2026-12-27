@@ -67,12 +67,16 @@ See the [examples](examples) folder.
 
 [implemented by simple_rpc shard](https://github.com/kostya/simple_rpc)
 
-## Copyright
+## Development
 
-Copyright 2015 Benoist Claassen
+[Packager](https://github.com/shpeckman/Packager) runs the checks, here and on GitHub Actions:
 
-_Licensed under the Apache License, Version 2.0 (the "License"); you may not use this file except in compliance with the License You may obtain a copy of the License at_
+```sh
+packager run test
+```
 
-[http://www.apache.org/licenses/LICENSE-2.0](http://www.apache.org/licenses/LICENSE-2.0)
+## License
 
-_Unless required by applicable law or agreed to in writing, software distributed under the License is distributed on an "AS IS" BASIS, WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied. See the License for the specific language governing permissions and limitations under the License._
+Copyright 2015 Benoist Claassen and contributors.
+
+Licensed under either the [MIT License](LICENSE-MIT) or the [Apache License 2.0](LICENSE-APACHE), at your option. The original project names Apache 2.0 in its README and MIT in its `shard.yml`; this fork passes on both.

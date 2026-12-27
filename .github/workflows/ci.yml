@@ -1,21 +1,43 @@
-name: Specs
+name: CI
+
 on:
   push:
+    branches: [main]
   pull_request:
-    branches: [master]
   schedule:
-    - cron: '0 2 * * 0'
+    - cron: "0 2 * * 0"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
 jobs:
-  build:
+  packager:
+    runs-on: ubuntu-latest
     strategy:
       fail-fast: false
       matrix:
-        os: [ubuntu-latest, macos-latest]
-    runs-on: ${{ matrix.os }}  
+        crystal: [latest, nightly]
+    continue-on-error: ${{ matrix.crystal == 'nightly' }}
     steps:
-      - name: Download source
-        uses: actions/checkout@v2
-      - name: Install Crystal
-        uses: crystal-lang/install-crystal@v1
-      - name: Run tests
-        run: crystal spec
+      - uses: actions/checkout@v4
+      - uses: crystal-lang/install-crystal@v1
+        with:
+          crystal: ${{ matrix.crystal }}
+      - name: Install Packager
+        run: |
+          curl -fsSL https://raw.githubusercontent.com/shpeckman/Packager/v0.15.1/install.sh |
+            PACKAGER_TAG=v0.15.1 PACKAGER_PLUGINS=no sh
+          echo "$HOME/.local/bin" >> "$GITHUB_PATH"
+      - name: Test
+        run: packager run test
+      - name: Package
+        run: packager ci --reproducible
+
+  # Packager only runs on Linux.
+  macos:
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: crystal-lang/install-crystal@v1
+      - run: crystal spec
