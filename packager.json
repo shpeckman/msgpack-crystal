@@ -1,6 +1,6 @@
 {
   "name": "msgpack-crystal",
-  "version": "1.4.1",
+  "version": "1.4.2",
   "description": "MessagePack implementation in Crystal",
   "license": "MIT OR Apache-2.0",
   "formats": ["tar.gz", "zip"],
@@ -19,7 +19,10 @@
       "steps": [
         {"name": "Format", "run": ["crystal", "tool", "format", "--check", "src", "spec", "examples"]},
         {"name": "Specs", "run": ["crystal", "spec"]},
-        {"name": "Examples", "run": ["sh", "-c", "for file in examples/*.cr; do crystal build --no-codegen \"$file\" || exit 1; done"]}
+        {
+          "name": "Examples",
+          "run": ["sh", "-c", "for file in examples/*.cr; do crystal build --no-codegen \"$file\" || exit 1; done"]
+        }
       ]
     }
   }
