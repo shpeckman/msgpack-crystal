@@ -243,6 +243,9 @@ module MessagePack
             when MessagePack::Token::IntT, MessagePack::Token::StringT, MessagePack::Token::BoolT
               discriminator_value = token.value
               break
+            when MessagePack::Token::RawStringT
+              discriminator_value = String.new(token.value)
+              break
             else
               # nothing more to do
               raise ::MessagePack::TypeCastError.new("Msgpack discriminator field '{{field.id}}' has an invalid value type of #{MessagePack::Token.to_s(token)}", token.byte_number)

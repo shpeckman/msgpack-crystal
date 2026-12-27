@@ -1,3 +1,9 @@
+## [1.4.0] - 2026-12-27
+
+### Added
+
+- accelerate byte unpacking
+
 ## [1.3.8] - 2026-12-26
 
 ### Fixed

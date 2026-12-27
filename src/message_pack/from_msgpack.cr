@@ -3,6 +3,14 @@ def Object.from_msgpack(string_or_io, zero_copy = false)
   new parser
 end
 
+def Object.from_msgpack(bytes : Bytes, zero_copy = false)
+  new MessagePack::BytesUnpacker.new(bytes, zero_copy)
+end
+
+def Object.from_msgpack(string : String, zero_copy = false)
+  new MessagePack::BytesUnpacker.new(string.to_slice, zero_copy)
+end
+
 def Hash.from_msgpack(string_or_io, default_value, zero_copy = false)
   parser = MessagePack::IOUnpacker.new(string_or_io, zero_copy)
   new(parser, default_value)
@@ -11,6 +19,22 @@ end
 def Hash.from_msgpack(string_or_io, zero_copy = false, &block : (Hash(K, V), K -> V))
   parser = MessagePack::IOUnpacker.new(string_or_io, zero_copy)
   new(parser, block)
+end
+
+def Hash.from_msgpack(bytes : Bytes, default_value, zero_copy = false)
+  new(MessagePack::BytesUnpacker.new(bytes, zero_copy), default_value)
+end
+
+def Hash.from_msgpack(string : String, default_value, zero_copy = false)
+  new(MessagePack::BytesUnpacker.new(string.to_slice, zero_copy), default_value)
+end
+
+def Hash.from_msgpack(bytes : Bytes, zero_copy = false, &block : (Hash(K, V), K -> V))
+  new(MessagePack::BytesUnpacker.new(bytes, zero_copy), block)
+end
+
+def Hash.from_msgpack(string : String, zero_copy = false, &block : (Hash(K, V), K -> V))
+  new(MessagePack::BytesUnpacker.new(string.to_slice, zero_copy), block)
 end
 
 def Nil.new(pull : MessagePack::Unpacker)
@@ -93,6 +117,9 @@ def Enum.new(pull : MessagePack::Unpacker)
   when MessagePack::Token::StringT
     pull.finish_token!
     parse(token.value)
+  when MessagePack::Token::RawStringT
+    pull.finish_token!
+    parse(String.new(token.value))
   else
     pull.unexpected_token(token, "IntT or StringT")
   end
@@ -112,7 +139,7 @@ def Union.new(pull : MessagePack::Unpacker)
       {% elsif type == Bool %}
         return pull.read_bool if token.is_a?(MessagePack::Token::BoolT)
       {% elsif type == String %}
-        return pull.read_string if token.is_a?(MessagePack::Token::StringT)
+        return pull.read_string if token.is_a?(MessagePack::Token::StringT) || token.is_a?(MessagePack::Token::RawStringT)
       {% elsif type == Int8 || type == Int16 || type == Int32 || type == Int64 ||
                  type == UInt8 || type == UInt16 || type == UInt32 || type == UInt64 %}
         # Only a type that holds the value, as a later one may.
