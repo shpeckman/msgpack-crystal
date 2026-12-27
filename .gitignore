@@ -9,4 +9,5 @@ bin_*
 *.swp
 *.bin
 .todo
+/dist/
 /shard.lock
