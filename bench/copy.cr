@@ -9,7 +9,7 @@ def copy2(io1, io2)
   MessagePack::Copy.new(io1, io2).copy_object
 end
 
-def test_obj_copy(copy_name, test_name, n, type, obj)
+def test_obj_copy(copy_name, test_name, n, type, obj, &)
   io1 = IO::Memory.new
   obj.to_msgpack(io1)
   io1.rewind

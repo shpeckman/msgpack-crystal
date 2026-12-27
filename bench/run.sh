@@ -19,5 +19,3 @@ echo == Ruby Pack
 ruby pack.rb
 echo == Ruby Unpack
 ruby unpack.rb
-
-

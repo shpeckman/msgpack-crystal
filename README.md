@@ -1,18 +1,27 @@
 # MessagePack
-[![Build Status](https://github.com/crystal-community/msgpack-crystal/actions/workflows/ci.yml/badge.svg)](https://github.com/crystal-community/msgpack-crystal/actions/workflows/ci.yml?query=branch%3Amaster+event%3Apush)
 
 MessagePack implementation in Crystal.
 
-## Installation
+A fork of [crystal-community/msgpack-crystal](https://github.com/crystal-community/msgpack-crystal), with these changes since 1.3.5:
 
+- Decoding from `Bytes` and `String` reads the input directly instead of through an `IO`.
+- Lengths claimed by the input no longer decide how much memory is allocated.
+- Truncated, malformed and too deeply nested input raises instead of misbehaving.
+- `MessagePack::Any` compares and hashes by its raw value.
+
+See the [changelog](CHANGELOG.md) for details.
+
+## Installation
 
 Add this to your application's `shard.yml`:
 
 ```yaml
 dependencies:
   msgpack:
-    github: crystal-community/msgpack-crystal
+    github: shpeckman/msgpack-crystal
 ```
+
+The shard is still called `msgpack` and is required the same way. A project cannot use both: if another dependency asks for the original, point `msgpack` to this fork in a `shard.override.yml`.
 
 ## Usage
 
@@ -52,7 +61,7 @@ p house
 
 ## More Examples
 
-[examples](https://github.com/benoist/msgpack-crystal/tree/master/examples)
+See the [examples](examples) folder.
 
 ## Msgpack-RPC
 

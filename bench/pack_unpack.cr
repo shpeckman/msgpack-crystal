@@ -23,7 +23,7 @@ class Stat
   end
 end
 
-def check(elements_count, unpack_count, pack_count, klass : T.class) forall T
+def check(elements_count, unpack_count, pack_count, klass : T.class, &) forall T
   GC.collect
 
   t = Time.local
