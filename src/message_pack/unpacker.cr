@@ -25,6 +25,9 @@ abstract class MessagePack::Unpacker
     when Token::StringT
       finish_token!
       token.value
+    when Token::RawStringT
+      finish_token!
+      String.new(token.value)
     when Token::BoolT
       finish_token!
       token.value
@@ -36,7 +39,8 @@ abstract class MessagePack::Unpacker
     when Token::HashT
       read_hash_body
     when Token::ExtT
-      unexpected_token(token)
+      finish_token!
+      raise ExtensionError.new(token)
     else
       raise EofError.new(token.byte_number)
     end
@@ -45,7 +49,18 @@ abstract class MessagePack::Unpacker
   private def read_array_body
     read_type(Token::ArrayT) do |token|
       array = Array(Type).new(MessagePack.initial_capacity(token.size))
-      nest(token) { token.size.times { array << read_value } }
+      nest(token) do
+        token.size.times do |index|
+          begin
+            array << read_value
+          rescue ex : TypeCastError
+            # An extension cannot be represented, but its enclosing record has a
+            # known boundary. Consume the rest so a stream can resume after it.
+            (index + 1...token.size).each { skip_value }
+            raise ex
+          end
+        end
+      end
       array
     end
   end
@@ -53,7 +68,20 @@ abstract class MessagePack::Unpacker
   private def read_hash_body
     read_type(Token::HashT) do |token|
       hash = Hash(Type, Type).new(initial_capacity: MessagePack.initial_capacity(token.size))
-      nest(token) { token.size.times { hash[read_value] = read_value } }
+      nest(token) do
+        token.size.times do |index|
+          key_read = false
+          begin
+            key = read_value
+            key_read = true
+            hash[key] = read_value
+          rescue ex : TypeCastError
+            skip_value unless key_read
+            (index + 1...token.size).each { skip_value; skip_value }
+            raise ex
+          end
+        end
+      end
       hash
     end
   end
@@ -91,6 +119,9 @@ abstract class MessagePack::Unpacker
     when Token::StringT
       finish_token!
       token.value
+    when Token::RawStringT
+      finish_token!
+      String.new(token.value)
     when Token::BytesT
       finish_token!
       String.new token.value
@@ -104,6 +135,9 @@ abstract class MessagePack::Unpacker
     when Token::StringT
       finish_token!
       token.value.to_slice
+    when Token::RawStringT
+      finish_token!
+      token.value
     when Token::BytesT
       finish_token!
       token.value
@@ -205,7 +239,14 @@ abstract class MessagePack::Unpacker
   # ======================= Read Node ==================
 
   def read_node : Node
-    node = Node.new
+    # Small nested documents otherwise pay for several array regrowths. The cap
+    # avoids trusting a container's claimed size or over-allocating wide ones.
+    capacity = case token = current_token
+               when Token::ArrayT then Math.min(MessagePack.initial_capacity(token.size) * 2 + 1, 64)
+               when Token::HashT  then Math.min(MessagePack.initial_capacity(token.size) * 4 + 1, 64)
+               else                    1
+               end
+    node = Node.new(capacity)
     _read_node(node)
     node
   end

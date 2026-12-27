@@ -18,6 +18,15 @@ module MessagePack
 
   class TypeCastError < UnpackError; end
 
+  # :nodoc:
+  class ExtensionError < TypeCastError
+    getter token : Token::ExtT
+
+    def initialize(@token : Token::ExtT)
+      super("Unexpected token #{Token.to_s(token)}", token.byte_number)
+    end
+  end
+
   class EofError < UnpackError
     def initialize(byte_number)
       super("Read after EOF", byte_number)
