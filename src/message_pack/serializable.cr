@@ -61,7 +61,7 @@ end
 # * **ignore**: skip this field on seriazation and deserialization if **ignore** is `true`
 # * **key**: value of the key in the msgpack object (the name of the instance variable by default)
 # * **root**: assume that the value is inside a MessagePack object with a given key (see `Object.from_msgpack(string_or_io, root)`)
-# * **converter**: specify an alternate type for parsing and generation. The converter must define `.from_msgpack(MessagePack::Unpacker)` and `.to_msgpack(value, MessagePack::Packer)` as class methods. Example converters are `Time::Format` and `Time::EpochConverter`
+# * **converter**: specify an alternate type for parsing and generation. The converter must define `.from_msgpack(MessagePack::Unpacker)` and `.to_msgpack(value, MessagePack::Packer)` as class methods. An example converter is `Time::Format.new("%F")`
 # * **emit_null**: emit Null value for this field if it is `nil` and *emit_null* is `true`. Nulls are not emitted by default
 #
 # Deserialization also respects default values of variables:
