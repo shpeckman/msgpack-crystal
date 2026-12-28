@@ -1,62 +1,61 @@
 require "./serializable"
 
-module MessagePack
-  # The `MessagePack::ArraySerializable` module is similar to `MessagePack::Serializable` but allows to decode and encode classes
-  # as msgpack array (more compact way than hash, but requires to know variables order). Position of variable in array settled by
-  # option :id, which is optional (by default used vars order started with 0). Annotation options are :ignore, :id, :converter.
-  #
-  # ### Example
-  #
-  # ```
-  # require "msgpack"
-  #
-  # class Location
-  #   include MessagePack::ArraySerializable
-  #
-  #   @[MessagePack::Field(id: 1)]
-  #   property latitude : Float64
-  #
-  #   @[MessagePack::Field(id: 0)]
-  #   property longitude : Float64
-  # end
-  #
-  # class House
-  #   include MessagePack::ArraySerializable
-  #   property address : String
-  #   property location : Location?
-  # end
-  #
-  # house = House.from_msgpack({"Crystal Road 1234", {12.3, 34.5}}.to_msgpack)
-  # house.address    # => "Crystal Road 1234"
-  # house.location   # => #<Location:0x10cd93d80 @latitude=34.5, @longitude=12.3>
-  # house.to_msgpack # => Bytes[146, 177, 67, 114, 121, 115, 116, 97, 108, ...
-  #
-  # houses = Array(House).from_msgpack([{"Crystal Road 1234", {12.3, 34.5}}].to_msgpack)
-  # houses.size       # => 1
-  # houses.to_msgpack # => Bytes[145, 146, 177, 67, 114, 121, 115, 116, 97, ...
-  # ```
+# The `MessagePack::ArraySerializable` module is similar to `MessagePack::Serializable` but allows to decode and encode classes
+# as msgpack array (more compact way than hash, but requires to know variables order). Position of variable in array settled by
+# option :id, which is optional (by default used vars order started with 0). Annotation options are :ignore, :id, :converter.
+#
+# ### Example
+#
+# ```
+# require "msgpack"
+#
+# class Location
+#   include MessagePack::ArraySerializable
+#
+#   @[MessagePack::Field(id: 1)]
+#   property latitude : Float64
+#
+#   @[MessagePack::Field(id: 0)]
+#   property longitude : Float64
+# end
+#
+# class House
+#   include MessagePack::ArraySerializable
+#   property address : String
+#   property location : Location?
+# end
+#
+# house = House.from_msgpack({"Crystal Road 1234", {12.3, 34.5}}.to_msgpack)
+# house.address    # => "Crystal Road 1234"
+# house.location   # => #<Location:0x10cd93d80 @latitude=34.5, @longitude=12.3>
+# house.to_msgpack # => Bytes[146, 177, 67, 114, 121, 115, 116, 97, 108, ...
+#
+# houses = Array(House).from_msgpack([{"Crystal Road 1234", {12.3, 34.5}}].to_msgpack)
+# houses.size       # => 1
+# houses.to_msgpack # => Bytes[145, 146, 177, 67, 114, 121, 115, 116, 97, ...
+# ```
 
-  module ArraySerializable
-    annotation Options
+module MessagePack::ArraySerializable
+  annotation Options
+  end
+
+  macro included
+    def self.new(pull : ::MessagePack::Unpacker)
+      instance = allocate
+      instance.initialize(__pull_for_msgpack_serializable: pull)
+      GC.add_finalizer(instance) if instance.responds_to?(:finalize)
+      instance
     end
 
-    macro included
+    macro inherited
       def self.new(pull : ::MessagePack::Unpacker)
-        instance = allocate
-        instance.initialize(__pull_for_msgpack_serializable: pull)
-        GC.add_finalizer(instance) if instance.responds_to?(:finalize)
-        instance
-      end
-
-      macro inherited
-        def self.new(pull : ::MessagePack::Unpacker)
-          super
-        end
+        super
       end
     end
+  end
 
-    def initialize(*, __pull_for_msgpack_serializable pull : ::MessagePack::Unpacker)
-      {% begin %}
+  def initialize(*, __pull_for_msgpack_serializable pull : ::MessagePack::Unpacker)
+    {% begin %}
         {% options = @type.annotation(::MessagePack::ArraySerializable::Options) %}
         {% vars_count = (options && options[:variables]) %}
 
@@ -158,25 +157,25 @@ module MessagePack
         {% end %}
       {% end %}
 
-      after_initialize
-    end
+    after_initialize
+  end
 
-    protected def after_initialize
-    end
+  protected def after_initialize
+  end
 
-    protected def on_different_size(expect_size, got_size)
-    end
+  protected def on_different_size(expect_size, got_size)
+  end
 
-    protected def on_unknown_msgpack_attribute(pull, id)
-      pull.skip_value
-    end
+  protected def on_unknown_msgpack_attribute(pull, id)
+    pull.skip_value
+  end
 
-    protected def on_to_msgpack_unknown_field(packer, id)
-      nil.to_msgpack(packer)
-    end
+  protected def on_to_msgpack_unknown_field(packer, id)
+    nil.to_msgpack(packer)
+  end
 
-    def to_msgpack(packer : ::MessagePack::Packer)
-      {% begin %}
+  def to_msgpack(packer : ::MessagePack::Packer)
+    {% begin %}
         {% options = @type.annotation(::MessagePack::ArraySerializable::Options) %}
         {% vars_count = (options && options[:variables]) %}
 
@@ -219,26 +218,25 @@ module MessagePack
           {% end %}
         {% end %}
       {% end %}
+  end
+
+  module Strict
+    protected def on_different_size(expect_size, got_size)
+      raise ::MessagePack::TypeCastError.new("ArraySerializable(#{{{@type.stringify}}}): got array(#{got_size}) bigger than expected(#{expect_size})")
+    end
+  end
+
+  module Unmapped
+    @[MessagePack::Field(ignore: true)]
+    property msgpack_unmapped = Hash(Int32, ::MessagePack::Type).new
+
+    protected def on_unknown_msgpack_attribute(pull, id)
+      v = pull.read
+      msgpack_unmapped[id] = v unless v.nil?
     end
 
-    module Strict
-      protected def on_different_size(expect_size, got_size)
-        raise ::MessagePack::TypeCastError.new("ArraySerializable(#{{{@type.stringify}}}): got array(#{got_size}) bigger than expected(#{expect_size})")
-      end
-    end
-
-    module Unmapped
-      @[MessagePack::Field(ignore: true)]
-      property msgpack_unmapped = Hash(Int32, ::MessagePack::Type).new
-
-      protected def on_unknown_msgpack_attribute(pull, id)
-        v = pull.read
-        msgpack_unmapped[id] = v unless v.nil?
-      end
-
-      protected def on_to_msgpack_unknown_field(packer, id)
-        msgpack_unmapped[id]?.to_msgpack(packer)
-      end
+    protected def on_to_msgpack_unknown_field(packer, id)
+      msgpack_unmapped[id]?.to_msgpack(packer)
     end
   end
 end
