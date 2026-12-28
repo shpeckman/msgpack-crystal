@@ -59,21 +59,17 @@ p house
 # => <House:0x1b06d80 @address="Crystal Road 1234", @location=nil>
 ```
 
-## More Examples
+## Guides
 
-See the [examples](examples) folder.
+- [Serialization](guides/serialization.md): field options, arrays instead of maps, untyped values, streams and extension types
+- [Untrusted input](guides/untrusted-input.md): limits, errors and what to check yourself
+- [Development](guides/development.md): checks, fuzzer and benchmarks
+
+The [examples](examples) folder has complete programs.
 
 ## Msgpack-RPC
 
 [implemented by simple_rpc shard](https://github.com/kostya/simple_rpc)
-
-## Development
-
-[Packager](https://github.com/shpeckman/Packager) runs the checks:
-
-```sh
-packager run test
-```
 
 ## License
 

@@ -1,16 +1,14 @@
 require "./spec_helper"
 
-module RawDiscriminator
-  abstract struct Message
-    include MessagePack::Serializable
+abstract struct RawDiscriminator::Message
+  include MessagePack::Serializable
 
-    use_msgpack_discriminator "type", {created: Created}
+  use_msgpack_discriminator "type", {created: Created}
 
-    getter id : Int32
-  end
+  getter id : Int32
+end
 
-  struct Created < Message
-  end
+struct RawDiscriminator::Created < RawDiscriminator::Message
 end
 
 describe MessagePack::BytesUnpacker do

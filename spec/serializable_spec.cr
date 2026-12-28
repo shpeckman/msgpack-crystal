@@ -277,25 +277,23 @@ class MessagePackAttrModuleTest
   end
 end
 
-module MessagePackNamespace
-  struct FooRequest
-    include MessagePack::Serializable
+struct MessagePackNamespace::FooRequest
+  include MessagePack::Serializable
 
-    getter foo : Foo
-    getter bar = Bar.new
-  end
+  getter foo : Foo
+  getter bar = Bar.new
+end
 
-  struct Foo
-    include MessagePack::Serializable
-    getter id = "id:foo"
-  end
+struct MessagePackNamespace::Foo
+  include MessagePack::Serializable
+  getter id = "id:foo"
+end
 
-  struct Bar
-    include MessagePack::Serializable
-    getter id = "id:bar"
+struct MessagePackNamespace::Bar
+  include MessagePack::Serializable
+  getter id = "id:bar"
 
-    def initialize # Allow for default value above
-    end
+  def initialize # Allow for default value above
   end
 end
 
@@ -340,31 +338,29 @@ struct MessagePackAttrPersonWithJSONInitializeHook
   end
 end
 
-module Discriminator
-  abstract struct Message
-    include MessagePack::Serializable
+abstract struct Discriminator::Message
+  include MessagePack::Serializable
 
-    use_msgpack_discriminator "type", {
-      created: Created,
-      updated: Updated,
-    }
+  use_msgpack_discriminator "type", {
+    created: Created,
+    updated: Updated,
+  }
 
-    getter id : Int32
-  end
+  getter id : Int32
+end
 
-  struct Created < Message
-    getter created_at : Time
-  end
+struct Discriminator::Created < Discriminator::Message
+  getter created_at : Time
+end
 
-  struct Updated < Message
-    getter updated_at : Time
-  end
+struct Discriminator::Updated < Discriminator::Message
+  getter updated_at : Time
+end
 
-  # NOTE: not in the parent discriminator mapping
-  struct Activity < Message
-    getter type : String
-    getter object : String
-  end
+# NOTE: not in the parent discriminator mapping
+struct Discriminator::Activity < Discriminator::Message
+  getter type : String
+  getter object : String
 end
 
 describe "MessagePack mapping" do
