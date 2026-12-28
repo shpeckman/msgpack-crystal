@@ -29,15 +29,15 @@ A longer value then fails like a truncated one.
 
 Not every failure is a `MessagePack::Error`:
 
-| Input | Raises |
-|---|---|
-| wrong type, missing or unknown key | `MessagePack::TypeCastError` |
-| invalid byte, too deep, binary too long | `MessagePack::UnpackError` or a subclass |
-| ends before a value | `MessagePack::EofError`, a `MessagePack::UnpackError` |
-| ends within a string, number, binary or extension | `IO::EOFError` |
-| number too large for the type | `OverflowError` |
-| text that is no valid time | `Time::Format::Error` |
-| unknown name or value of an enum | `ArgumentError` |
+| Input                                             | Raises                                                |
+|---------------------------------------------------|-------------------------------------------------------|
+| wrong type, missing or unknown key                | `MessagePack::TypeCastError`                          |
+| invalid byte, too deep, binary too long           | `MessagePack::UnpackError` or a subclass              |
+| ends before a value                               | `MessagePack::EofError`, a `MessagePack::UnpackError` |
+| ends within a string, number, binary or extension | `IO::EOFError`                                        |
+| number too large for the type                     | `OverflowError`                                       |
+| text that is no valid time                        | `Time::Format::Error`                                 |
+| unknown name or value of an enum                  | `ArgumentError`                                       |
 
 ```crystal
 require "msgpack"

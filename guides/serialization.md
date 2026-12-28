@@ -36,22 +36,22 @@ event.seats                          # => 10
 MessagePack.unpack(event.to_msgpack) # => {"n" => "Launch", "day" => "2026-01-02", "note" => nil, "seats" => 10}
 ```
 
-| Option | Effect |
-|---|---|
-| `key` | name in the map, instead of the variable's name |
+| Option      | Effect                                                               |
+|-------------|----------------------------------------------------------------------|
+| `key`       | name in the map, instead of the variable's name                      |
 | `converter` | object with `from_msgpack(unpacker)` and `to_msgpack(value, packer)` |
-| `emit_null` | writes `nil` instead of leaving the key out |
-| `ignore` | neither reads nor writes the variable |
+| `emit_null` | writes `nil` instead of leaving the key out                          |
+| `ignore`    | neither reads nor writes the variable                                |
 
 `@[MessagePack::Serializable::Options(emit_nulls: true)]` on the type turns on `emit_null` for all its variables.
 
 A missing key uses the default value, or `nil` if the type allows it. Otherwise it raises `MessagePack::TypeCastError`. Unknown keys are skipped, unless the type includes one of these modules:
 
-| Module | Effect |
-|---|---|
-| `MessagePack::Serializable::Strict` | unknown keys raise `MessagePack::TypeCastError` |
+| Module                                | Effect                                                        |
+|---------------------------------------|---------------------------------------------------------------|
+| `MessagePack::Serializable::Strict`   | unknown keys raise `MessagePack::TypeCastError`               |
 | `MessagePack::Serializable::Unmapped` | unknown keys are kept in `msgpack_unmapped` and written again |
-| `MessagePack::Serializable::Presence` | `key_present?(:name)` tells a missing key from a `nil` value |
+| `MessagePack::Serializable::Presence` | `key_present?(:name)` tells a missing key from a `nil` value  |
 
 ## Choosing a type by a field
 

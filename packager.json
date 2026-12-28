@@ -1,6 +1,6 @@
 {
   "name": "msgpack-crystal",
-  "version": "1.4.3",
+  "version": "1.4.4",
   "description": "MessagePack implementation in Crystal",
   "license": "MIT OR Apache-2.0",
   "formats": ["tar.gz", "zip"],
