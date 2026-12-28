@@ -21,40 +21,40 @@ struct MessagePack::Any
                          h:    Hash(Type, Type),
                          a:    Array(Type),
                        } %}
+    # Convert to {{ type }}
+    def as_{{ name }} : {{ type }}
+      if @raw.is_a?({{type}})
+        @raw.as {{ type }}
+      else
+        raise TypeCastError.new("Cannot cast #{@raw.class} to {{ type }}")
+      end
+    end
+
+    # Maybe convert to {{ type }}?
+    def as_{{ name }}? : {{ type }}?
+      @raw.as? {{ type }}
+    end
+  {% end %}
+
+  {% for size in {8, 16, 32, 64} %}
+    {% for sign, type_prefix in {i: "Int", u: "UInt"} %}
+      {% name = "#{sign}#{size}".id %}
+      {% type = "#{type_prefix.id}#{size}".id %}
       # Convert to {{ type }}
       def as_{{ name }} : {{ type }}
-        if @raw.is_a?({{type}})
-          @raw.as {{ type }}
-        else
-          raise TypeCastError.new("Cannot cast #{@raw.class} to {{ type }}")
-        end
+        %raw = @raw
+        return {{ type }}.new(%raw) if %raw.responds_to? :to_{{ name }}
+        raise TypeCastError.new("Cannot cast #{@raw.class} to {{ type }}")
       end
 
       # Maybe convert to {{ type }}?
       def as_{{ name }}? : {{ type }}?
-        @raw.as? {{ type }}
+        %raw = @raw
+        return {{ type }}.new(%raw) if %raw.responds_to? :to_{{ name }}
+        nil
       end
     {% end %}
-
-  {% for size in {8, 16, 32, 64} %}
-      {% for sign, type_prefix in {i: "Int", u: "UInt"} %}
-        {% name = "#{sign}#{size}".id %}
-        {% type = "#{type_prefix.id}#{size}".id %}
-        # Convert to {{ type }}
-        def as_{{ name }} : {{ type }}
-          %raw = @raw
-          return {{ type }}.new(%raw) if %raw.responds_to? :to_{{ name }}
-          raise TypeCastError.new("Cannot cast #{@raw.class} to {{ type }}")
-        end
-
-        # Maybe convert to {{ type }}?
-        def as_{{ name }}? : {{ type }}?
-          %raw = @raw
-          return {{ type }}.new(%raw) if %raw.responds_to? :to_{{ name }}
-          nil
-        end
-      {% end %}
-    {% end %}
+  {% end %}
 
   def as_i
     as_i32

@@ -56,106 +56,106 @@ module MessagePack::ArraySerializable
 
   def initialize(*, __pull_for_msgpack_serializable pull : ::MessagePack::Unpacker)
     {% begin %}
-        {% options = @type.annotation(::MessagePack::ArraySerializable::Options) %}
-        {% vars_count = (options && options[:variables]) %}
+      {% options = @type.annotation(::MessagePack::ArraySerializable::Options) %}
+      {% vars_count = (options && options[:variables]) %}
 
-        {% properties = {} of Nil => Nil %}
-        {% local_num = 0 %}
-        {% max_id = 0 %}
+      {% properties = {} of Nil => Nil %}
+      {% local_num = 0 %}
+      {% max_id = 0 %}
 
-        {% for ivar in @type.instance_vars %}
-          {% ann = ivar.annotation(::MessagePack::Field) %}
-          {% unless ann && ann[:ignore] %}
-            {% num = ((ann && ann[:id]) || local_num) %}
-            {% max_id = num if num > max_id %}
-            {% raise "ArraySerializable(#{@type}): conflict @#{ivar} and @#{properties[num][:name]} both have number #{num}" if properties[num] %}
-            {%
-              properties[num] = {
-                name:        ivar,
-                type:        ivar.type,
-                has_default: ivar.has_default_value?,
-                default:     ivar.default_value,
-                nilable:     ivar.type.nilable?,
-                converter:   ann && ann[:converter],
-              }
-            %}
-            {% local_num = local_num + 1 %}
-          {% end %}
-        {% end %}
-
-        {% vars_count = max_id + 1 unless vars_count %}
-        {% raise "ArraySerializable(#{@type}): number of properties(#{max_id + 1}) is more than allowed(#{vars_count})" if max_id >= vars_count %}
-
-        case token = pull.current_token
-        when MessagePack::Token::ArrayT
-          size = token.size
-
-          unless size == {{max_id + 1}}
-            if size < {{max_id + 1}}
-              raise ::MessagePack::TypeCastError.new("ArraySerializable(#{ {{@type.stringify}} }): expect array with #{{{max_id}} + 1} elements, but got #{size}", token.byte_number)
-            end
-
-            if size > {{max_id + 1}}
-              on_different_size({{max_id + 1}}, size)
-            end
-          end
-          pull.finish_token!
-        else
-          raise ::MessagePack::TypeCastError.new("ArraySerializable(#{ {{@type.stringify}} }): unpacker expect ArrayT type but got #{MessagePack::Token.to_s(token)}", token.byte_number)
-        end
-
-        {% for id, value in properties %}
-          %found{id} = false
-          %var{id} = nil
-        {% end %}
-
-        pull.nest(token) do
-          {% for id in 0...vars_count %}
-            {% value = properties[id] %}
-            {% unless value %}
-              on_unknown_msgpack_attribute(pull, {{id}}) if {{id}} < size
-            {% else %}
-              %found{id} = true
-              %var{id} =
-                {% if value[:nilable] || value[:has_default] %} pull.read_nil_or { {% end %}
-
-                {% if value[:converter] %}
-                  {{value[:converter]}}.from_msgpack(pull)
-                {% else %}
-                  ::Union({{value[:type]}}).new(pull)
-                {% end %}
-
-                {% if value[:nilable] || value[:has_default] %} } {% end %}
-            {% end %}
-          {% end %}
-
-          if size > {{vars_count}}
-            (size - {{vars_count}}).times do |i|
-              on_unknown_msgpack_attribute(pull, i.to_i32 + {{vars_count}})
-            end
-          end
-        end
-
-        {% for id, value in properties %}
-          {% unless value[:nilable] || value[:has_default] %}
-            if %var{id}.nil? && !::Union({{value[:type]}}).nilable?
-              raise ::MessagePack::TypeCastError.new("ArraySerializable(#{ {{@type.stringify}} }): unexpected nil for variable @#{ {{value[:name].stringify}} } at position #{ {{id}} }")
-            end
-          {% end %}
-
-          {% if value[:nilable] %}
-            {% if value[:has_default] != nil %}
-              @{{value[:name]}} = %found{id} ? %var{id} : {{value[:default]}}
-            {% else %}
-              @{{value[:name]}} = %var{id}
-            {% end %}
-          {% elsif value[:has_default] %}
-            @{{value[:name]}} = %var{id}.nil? ? {{value[:default]}} : %var{id}
-          {% else %}
-            @{{value[:name]}} = (%var{id}).as({{value[:type]}})
-          {% end %}
+      {% for ivar in @type.instance_vars %}
+        {% ann = ivar.annotation(::MessagePack::Field) %}
+        {% unless ann && ann[:ignore] %}
+          {% num = ((ann && ann[:id]) || local_num) %}
+          {% max_id = num if num > max_id %}
+          {% raise "ArraySerializable(#{@type}): conflict @#{ivar} and @#{properties[num][:name]} both have number #{num}" if properties[num] %}
+          {%
+            properties[num] = {
+              name:        ivar,
+              type:        ivar.type,
+              has_default: ivar.has_default_value?,
+              default:     ivar.default_value,
+              nilable:     ivar.type.nilable?,
+              converter:   ann && ann[:converter],
+            }
+          %}
+          {% local_num = local_num + 1 %}
         {% end %}
       {% end %}
+
+      {% vars_count = max_id + 1 unless vars_count %}
+      {% raise "ArraySerializable(#{@type}): number of properties(#{max_id + 1}) is more than allowed(#{vars_count})" if max_id >= vars_count %}
+
+      case token = pull.current_token
+      when MessagePack::Token::ArrayT
+        size = token.size
+
+        unless size == {{max_id + 1}}
+          if size < {{max_id + 1}}
+            raise ::MessagePack::TypeCastError.new("ArraySerializable(#{ {{@type.stringify}} }): expect array with #{{{max_id}} + 1} elements, but got #{size}", token.byte_number)
+          end
+
+          if size > {{max_id + 1}}
+            on_different_size({{max_id + 1}}, size)
+          end
+        end
+        pull.finish_token!
+      else
+        raise ::MessagePack::TypeCastError.new("ArraySerializable(#{ {{@type.stringify}} }): unpacker expect ArrayT type but got #{MessagePack::Token.to_s(token)}", token.byte_number)
+      end
+
+      {% for id, value in properties %}
+        %found{id} = false
+        %var{id} = nil
+      {% end %}
+
+      pull.nest(token) do
+        {% for id in 0...vars_count %}
+          {% value = properties[id] %}
+          {% unless value %}
+            on_unknown_msgpack_attribute(pull, {{id}}) if {{id}} < size
+          {% else %}
+            %found{id} = true
+            %var{id} =
+              {% if value[:nilable] || value[:has_default] %} pull.read_nil_or { {% end %}
+
+              {% if value[:converter] %}
+                {{value[:converter]}}.from_msgpack(pull)
+              {% else %}
+                ::Union({{value[:type]}}).new(pull)
+              {% end %}
+
+              {% if value[:nilable] || value[:has_default] %} } {% end %}
+          {% end %}
+        {% end %}
+
+        if size > {{vars_count}}
+          (size - {{vars_count}}).times do |i|
+            on_unknown_msgpack_attribute(pull, i.to_i32 + {{vars_count}})
+          end
+        end
+      end
+
+      {% for id, value in properties %}
+        {% unless value[:nilable] || value[:has_default] %}
+          if %var{id}.nil? && !::Union({{value[:type]}}).nilable?
+            raise ::MessagePack::TypeCastError.new("ArraySerializable(#{ {{@type.stringify}} }): unexpected nil for variable @#{ {{value[:name].stringify}} } at position #{ {{id}} }")
+          end
+        {% end %}
+
+        {% if value[:nilable] %}
+          {% if value[:has_default] != nil %}
+            @{{value[:name]}} = %found{id} ? %var{id} : {{value[:default]}}
+          {% else %}
+            @{{value[:name]}} = %var{id}
+          {% end %}
+        {% elsif value[:has_default] %}
+          @{{value[:name]}} = %var{id}.nil? ? {{value[:default]}} : %var{id}
+        {% else %}
+          @{{value[:name]}} = (%var{id}).as({{value[:type]}})
+        {% end %}
+      {% end %}
+    {% end %}
 
     after_initialize
   end
@@ -176,48 +176,48 @@ module MessagePack::ArraySerializable
 
   def to_msgpack(packer : ::MessagePack::Packer)
     {% begin %}
-        {% options = @type.annotation(::MessagePack::ArraySerializable::Options) %}
-        {% vars_count = (options && options[:variables]) %}
+      {% options = @type.annotation(::MessagePack::ArraySerializable::Options) %}
+      {% vars_count = (options && options[:variables]) %}
 
-        {% properties = {} of Nil => Nil %}
-        {% local_num = 0 %}
-        {% max_id = 0 %}
+      {% properties = {} of Nil => Nil %}
+      {% local_num = 0 %}
+      {% max_id = 0 %}
 
-        {% for ivar in @type.instance_vars %}
-          {% ann = ivar.annotation(::MessagePack::Field) %}
-          {% unless ann && ann[:ignore] %}
-            {% num = ((ann && ann[:id]) || local_num) %}
-            {% max_id = num if num > max_id %}
-            {% raise "ArraySerializable(#{@type}): conflict @#{ivar} and @#{properties[num][:name]} both have number #{num}" if properties[num] %}
-            {%
-              properties[num] = {
-                name:      ivar,
-                type:      ivar.type,
-                converter: ann && ann[:converter],
-              }
-            %}
-            {% local_num = local_num + 1 %}
-          {% end %}
+      {% for ivar in @type.instance_vars %}
+        {% ann = ivar.annotation(::MessagePack::Field) %}
+        {% unless ann && ann[:ignore] %}
+          {% num = ((ann && ann[:id]) || local_num) %}
+          {% max_id = num if num > max_id %}
+          {% raise "ArraySerializable(#{@type}): conflict @#{ivar} and @#{properties[num][:name]} both have number #{num}" if properties[num] %}
+          {%
+            properties[num] = {
+              name:      ivar,
+              type:      ivar.type,
+              converter: ann && ann[:converter],
+            }
+          %}
+          {% local_num = local_num + 1 %}
         {% end %}
+      {% end %}
 
-        {% vars_count = max_id + 1 unless vars_count %}
-        {% raise "ArraySerializable(#{@type}): max id of property(#{max_id}) is more than allowed(#{vars_count - 1})" if max_id >= vars_count %}
+      {% vars_count = max_id + 1 unless vars_count %}
+      {% raise "ArraySerializable(#{@type}): max id of property(#{max_id}) is more than allowed(#{vars_count - 1})" if max_id >= vars_count %}
 
-        packer.write_array_start({{vars_count}})
+      packer.write_array_start({{vars_count}})
 
-        {% for id in 0...vars_count %}
-          {% value = properties[id] %}
-          {% unless value %}
-            on_to_msgpack_unknown_field(packer, {{id}})
+      {% for id in 0...vars_count %}
+        {% value = properties[id] %}
+        {% unless value %}
+          on_to_msgpack_unknown_field(packer, {{id}})
+        {% else %}
+          {% if value[:converter] %}
+            {{ value[:converter] }}.to_msgpack(@{{value[:name]}}, packer)
           {% else %}
-            {% if value[:converter] %}
-              {{ value[:converter] }}.to_msgpack(@{{value[:name]}}, packer)
-            {% else %}
-              @{{value[:name]}}.to_msgpack(packer)
-            {% end %}
+            @{{value[:name]}}.to_msgpack(packer)
           {% end %}
         {% end %}
       {% end %}
+    {% end %}
   end
 
   module Strict

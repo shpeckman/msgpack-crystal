@@ -114,10 +114,10 @@ struct MessagePack::Copy
   end
 
   {% for size in [1, 2, 4, 8] %}
-      protected def copy_static_{{size}}
-        buf = uninitialized UInt8[{{size}}]
-        io_src.read_fully(buf.to_slice)
-        io_dst.write(buf.to_slice)
-      end
-    {% end %}
+    protected def copy_static_{{size}}
+      buf = uninitialized UInt8[{{size}}]
+      io_src.read_fully(buf.to_slice)
+      io_dst.write(buf.to_slice)
+    end
+  {% end %}
 end
