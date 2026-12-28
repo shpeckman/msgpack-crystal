@@ -1,7 +1,5 @@
 # MessagePack
 
-[![CI](https://github.com/shpeckman/msgpack-crystal/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/shpeckman/msgpack-crystal/actions/workflows/ci.yml)
-
 MessagePack implementation in Crystal.
 
 A fork of [crystal-community/msgpack-crystal](https://github.com/crystal-community/msgpack-crystal), with these changes since 1.3.5:
@@ -71,7 +69,7 @@ See the [examples](examples) folder.
 
 ## Development
 
-[Packager](https://github.com/shpeckman/Packager) runs the checks, here and on GitHub Actions:
+[Packager](https://github.com/shpeckman/Packager) runs the checks:
 
 ```sh
 packager run test
